@@ -46,6 +46,7 @@ dependencies {
 }
 
 group "io.github.quotidianennui"
+
 version semver.version
 
 lombok {
@@ -53,8 +54,13 @@ lombok {
 }
 
 java {
-  sourceCompatibility = JavaVersion.VERSION_25
-  targetCompatibility = JavaVersion.VERSION_25
+  toolchain {
+    languageVersion = JavaLanguageVersion.of(25)
+  }
+}
+
+tasks.withType(JavaCompile).configureEach {
+  options.release = 25
 }
 
 test {
@@ -83,6 +89,12 @@ compileJava {
 
 compileTestJava {
   options.encoding = "UTF-8"
+}
+
+jar {
+  manifest {
+    attributes 'Automatic-Module-Name' : 'io.github.quotidianennui.tesla.powerwall.exporter'
+  }
 }
 
 spotless {
