@@ -3,7 +3,7 @@ package io.github.qe.powerwall;
 import static io.github.qe.powerwall.BasicGauge.buildStats;
 import static java.util.Objects.requireNonNull;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.github.qe.powerwall.model.Aggregate;
 import io.github.qe.powerwall.model.Login;
 import io.github.qe.powerwall.model.LoginResponse;
