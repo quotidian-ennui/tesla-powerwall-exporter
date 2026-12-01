@@ -3,7 +3,6 @@ package io.github.qe.powerwall;
 import static io.github.qe.powerwall.BasicGauge.buildStats;
 import static java.util.Objects.requireNonNull;
 
-import tools.jackson.databind.ObjectMapper;
 import io.github.qe.powerwall.model.Aggregate;
 import io.github.qe.powerwall.model.Login;
 import io.github.qe.powerwall.model.LoginResponse;
@@ -21,6 +20,7 @@ import org.apache.commons.lang3.BooleanUtils;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.jboss.logging.Logger;
+import tools.jackson.databind.ObjectMapper;
 
 @ApplicationScoped
 @JBossLog
@@ -87,11 +87,10 @@ public class PowerwallService {
 
   @Scheduled(cron = "${powerwall.login.cron:0 15 09 * * ?}")
   public void login() {
-    attemptQuietly(
-        () -> {
-          tryLogin(true);
-          return Void.TYPE;
-        });
+    attemptQuietly(() -> {
+      tryLogin(true);
+      return Void.TYPE;
+    });
   }
 
   public boolean getLoggedIn() {
