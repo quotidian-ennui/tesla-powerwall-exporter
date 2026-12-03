@@ -80,7 +80,7 @@ jobs:
         with:
           report_paths: "**/build/test-results/test/TEST-*.xml"
           token: ${{ github.token }}
-          group_reports: false
+          group_reports: true
           include_passed: true
           include_skipped: true
           include_time_in_summary: true
