@@ -28,19 +28,3 @@ jobs:
           license-check: true
           fail-on-severity: moderate
           allow-dependencies-licenses: "pkg:githubactions/quotidian-ennui/actions-olio/pr-trigger, pkg:githubactions/quotidian-ennui/actions-olio/docker-image-builder"
-
-  review-success:
-    timeout-minutes: 1
-    needs:
-      - dependency-review
-    permissions:
-      contents: write
-      pull-requests: read
-      issues: read
-    runs-on: ubuntu-latest
-    name: Dispatch
-    steps:
-      - name: dispatch
-        uses: quotidian-ennui/actions-olio/pr-trigger@594c530bff74c556df0d55685dcce778c11b75c7 # v1.3.9
-        with:
-          event_type: dependency-review-success
