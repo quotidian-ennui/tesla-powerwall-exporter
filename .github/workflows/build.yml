@@ -1,12 +1,12 @@
 name: build
-run-name: Build (${{ github.event.client_payload.detail.pull_request || 'push-to-main' }})
+run-name: Build
 on:
   push:
     branches:
       - main
-  repository_dispatch:
-    types:
-      - dependency-review-success
+  pull_request:
+    branches:
+      - main
 
 env:
   STATUS_CONTEXT: "Gradle Check"
@@ -22,6 +22,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      checks: write
       issues: write
       statuses: write
     steps:
@@ -42,18 +43,15 @@ jobs:
             registry.quarkus.io:443
       - name: Build Pending
         uses: quotidian-ennui/actions-olio/commit-status-and-label@594c530bff74c556df0d55685dcce778c11b75c7 # v1.3.9
-        if: |
-          github.event.client_payload.detail.pull_request != '' &&
-          github.event.client_payload.base.sha != ''
+        if: github.event_name == 'pull_request'
         with:
           state: pending
-          sha: ${{ github.event.client_payload.base.sha }}
+          sha: ${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha || github.sha }}
           context: ${{ env.STATUS_CONTEXT }}
           label_prefix: ${{ env.LABEL_PREFIX }}
       - name: Checkout branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.client_payload.base.ref }}
           fetch-depth: 0
           persist-credentials: false
       - name: Setup java
@@ -61,6 +59,7 @@ jobs:
         with:
           java-version: "25"
           distribution: "temurin"
+          writeable: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
       - name: Gradle
         id: gradle
         run: |
@@ -68,65 +67,29 @@ jobs:
       - name: Build Result
         if: |
           (success() || failure()) &&
-          github.event.client_payload.detail.pull_request != '' &&
-          github.event.client_payload.base.sha != ''
+          github.event_name == 'pull_request'
         uses: quotidian-ennui/actions-olio/commit-status-and-label@594c530bff74c556df0d55685dcce778c11b75c7 # v1.3.9
         with:
+          sha: ${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha || github.sha }}
           state: ${{ steps.gradle.outcome }}
-          sha: ${{ github.event.client_payload.base.sha }}
           context: ${{ env.STATUS_CONTEXT }}
           label_prefix: ${{ env.LABEL_PREFIX }}
-
-  dependabot_merge:
-    timeout-minutes: 2
-    runs-on: ubuntu-latest
-    name: Dependabot Merge
-    if: |
-      github.event.client_payload.base.actor == 'dependabot[bot]'
-    needs:
-      - gradle
-    steps:
-      - name: step-security/harden-runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - name: Publish Test Report
+        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce # v6.7.1
+        if: success() || failure()
         with:
-          disable-sudo: true
-          egress-policy: block
-          allowed-endpoints: >
-            api.github.com:443
-            github.com:443
-            release-assets.githubusercontent.com:443
-
-      - name: "Create Token"
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        id: app-token
+          report_paths: "**/build/test-results/test/TEST-*.xml"
+          token: ${{ github.token }}
+          group_reports: true
+          include_passed: true
+          include_skipped: true
+          include_time_in_summary: true
+          failed_summary: true
+          check_retries: true
+          comment: ${{ github.event_name == 'pull_request' }}
+          updateComment: true
+      - name: dependabot-merge
+        if: contains(fromJSON('["dependabot[bot]"]'), github.event.pull_request.user.login)
+        uses: quotidian-ennui/actions-olio/pr-trigger@594c530bff74c556df0d55685dcce778c11b75c7 # v1.3.9
         with:
-          client-id: ${{ vars.WORKFLOW_UPDATE_CLIENT_ID }}
-          private-key: ${{ secrets.WORKFLOW_UPDATE_KEY }}
-          owner: ${{ github.repository_owner }}
-          repositories: "${{ github.event.repository.name}}"
-          permission-contents: write
-          permission-pull-requests: write
-          permission-workflows: write
-      - name: Checkout branch
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.client_payload.base.ref }}
-          token: ${{ steps.app-token.outputs.token }}
-          persist-credentials: false
-      - name: Repository Action Merge
-        id: action_merge
-        uses: quotidian-ennui/actions-olio/dependabot-merge@594c530bff74c556df0d55685dcce778c11b75c7 # v1.3.9
-        with:
-          token: ${{ steps.app-token.outputs.token }}
-          change_filter: ".github/workflows/**"
-          merge_commentary: "Merge Workflow Actions"
-      - name: Dependabot Merge
-        id: merge_gradle_dependencies
-        uses: quotidian-ennui/actions-olio/dependabot-merge@594c530bff74c556df0d55685dcce778c11b75c7 # v1.3.9
-        with:
-          token: ${{ steps.app-token.outputs.token }}
-          change_filter: "**/*.gradle*,**/build.gradle.kts,**/gradle-wrapper.properties,gradle/*.versions.toml,**/versions.properties"
-          automerge_level: "semver-patch"
-          merge_commentary: "Merge Gradle Dependencies"
-          filter_separator: ","
-          merge_retry_wait_seconds: 120
+          event_type: "dependabot-merge"

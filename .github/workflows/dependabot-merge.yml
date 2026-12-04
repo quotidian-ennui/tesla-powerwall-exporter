@@ -1,0 +1,63 @@
+name: dependabot-merge
+run-name: Merge dependabot-pr (${{ github.event.client_payload.detail.pull_request }})
+on:
+  repository_dispatch:
+    types:
+      - dependabot-merge
+
+permissions: {}
+
+jobs:
+  dependabot-merge:
+    timeout-minutes: 2
+    runs-on: ubuntu-latest
+    name: Dependabot Merge
+    if: |
+      github.event.client_payload.base.actor == 'dependabot[bot]'
+    steps:
+      - name: step-security/harden-runner
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          disable-sudo: true
+          egress-policy: block
+          allowed-endpoints: >
+            api.github.com:443
+            github.com:443
+            release-assets.githubusercontent.com:443
+
+      - name: "Create Token"
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        with:
+          client-id: ${{ vars.WORKFLOW_UPDATE_CLIENT_ID }}
+          private-key: ${{ secrets.WORKFLOW_UPDATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: "${{ github.event.repository.name}}"
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
+
+      - name: Checkout branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sha: ${{ github.event.client_payload.base.sha }}
+          token: ${{ steps.app-token.outputs.token }}
+          persist-credentials: false
+
+      - name: Repository Action Merge
+        id: action_merge
+        uses: quotidian-ennui/actions-olio/dependabot-merge@594c530bff74c556df0d55685dcce778c11b75c7 # v1.3.9
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          change_filter: ".github/workflows/**"
+          merge_commentary: "Merge Workflow Actions"
+      - name: Dependabot Merge
+        id: merge_gradle_dependencies
+        uses: quotidian-ennui/actions-olio/dependabot-merge@594c530bff74c556df0d55685dcce778c11b75c7 # v1.3.9
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          change_filter: "**/*.gradle*,**/build.gradle.kts,**/gradle-wrapper.properties,gradle/*.versions.toml,**/versions.properties"
+          automerge_level: "semver-patch"
+          merge_commentary: "Merge Gradle Dependencies"
+          filter_separator: ","
+          merge_retry_wait_seconds: 120
