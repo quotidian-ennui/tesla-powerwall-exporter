@@ -1,4 +1,4 @@
-FROM quay.io/quarkus/quarkus-distroless-image:2.0-2026-11-29@sha256:e7c44b84c0bf5b55ca926ee863d9e239bf79daafa0d85436ab828fa29a1b505a
+FROM quay.io/quarkus/quarkus-distroless-image:2.0-2026-12-06@sha256:05a5aad8d5e81da540c4ecb5ebf5de43ccfc12117e2cda7d9625836e85fc2032
 COPY build/*-runner /application
 
 EXPOSE 9961
