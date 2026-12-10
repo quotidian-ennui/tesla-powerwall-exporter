@@ -62,8 +62,10 @@ jobs:
           writeable: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
       - name: Gradle
         id: gradle
+        env:
+          BUILD_PROPERTIES: -PdisableSpotlessJava=false
         run: |
-          ./gradlew -PdisableSpotlessJava=false check
+          ./gradlew -no-daemon $BUILD_PROPERTIES check
       - name: Build Result
         if: |
           (success() || failure()) &&
@@ -93,3 +95,42 @@ jobs:
         uses: quotidian-ennui/actions-olio/pr-trigger@594c530bff74c556df0d55685dcce778c11b75c7 # v1.3.9
         with:
           event_type: "dependabot-merge"
+
+  gradle-native:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    name: Gradle Native
+    permissions:
+      contents: read
+    steps:
+      - name: step-security/harden-runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          disable-sudo: true
+          egress-policy: audit
+
+      - name: Checkout branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup java
+        uses: quotidian-ennui/actions-olio/setup-java-gradle@594c530bff74c556df0d55685dcce778c11b75c7 # v1.3.9
+        with:
+          java-version: "25"
+          distribution: "temurin"
+          writeable: false
+
+      - name: Cache builder image
+        uses: $/.github/actions/cache-builder-image
+        with:
+          enabled: true
+          cache-writeable: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+
+      - name: Gradle
+        id: gradle
+        env:
+          BUILD_PROPERTIES: -Dquarkus.package.jar.enabled=false -Dquarkus.native.enabled=true -Dquarkus.native.container-build=true -Dquarkus.native.container-runtime=docker
+        run: |
+          ./gradlew --no-daemon $BUILD_PROPERTIES build

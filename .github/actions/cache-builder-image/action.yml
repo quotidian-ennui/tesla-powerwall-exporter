@@ -4,11 +4,16 @@ description: Cache a container image as a docker save tarball via actions/cache
 inputs:
   image:
     description: Fully qualified image reference to cache, e.g. quay.io/org/image:tag
-    required: true
+    required: false
+    default: ""
   enabled:
     description: Set to 'false' to skip all steps.
     required: false
     default: "true"
+  cache-writeable:
+    description: Set to 'true' to save the cache
+    required: false
+    default: "false"
   tar-path:
     description: Path of the intermediate tarball. Defaults to $RUNNER_TEMP/builder-image.tar.
     required: false
@@ -17,12 +22,18 @@ inputs:
 runs:
   using: composite
   steps:
+
+    - name: Resolve builder image
+      id: native-builder
+      shell: bash
+      run: echo "image=$(grep -oP '^quarkus\.native\.builder-image=\K.*' src/main/resources/application.properties)" >> "$GITHUB_OUTPUT"
+
     - name: Resolve cache key and tar path
       id: resolve
       if: inputs.enabled == 'true'
       shell: bash
       env:
-        IMAGE: ${{ inputs.image }}
+        IMAGE: ${{ inputs.image || steps.native-builder.outputs.image }}
         TAR_PATH: ${{ inputs.tar-path }}
         RUNNER_OS: ${{ runner.os }}
       run: |
@@ -50,14 +61,17 @@ runs:
       if: inputs.enabled == 'true' && steps.cache.outputs.cache-hit != 'true'
       shell: bash
       env:
-        IMAGE: ${{ inputs.image }}
+        IMAGE: ${{ inputs.image || steps.native-builder.outputs.image }}
         TAR: ${{ steps.resolve.outputs.tar }}
       run: |
         docker pull "$IMAGE"
         docker save -o "$TAR" "$IMAGE"
 
     - name: Save image cache
-      if: inputs.enabled == 'true' && steps.cache.outputs.cache-hit != 'true'
+      if: |
+        inputs.enabled == 'true' &&
+        inputs.cache-writeable == 'true' &&
+        steps.cache.outputs.cache-hit != 'true'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ steps.resolve.outputs.tar }}
