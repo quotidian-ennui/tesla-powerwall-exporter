@@ -34,15 +34,23 @@ scms:
 # {{ end }}
 
 sources:
+  # builderImage:
+  #   name: Latest JDK 25 Mandrel builder image tag
+  #   kind: dockerimage
+  #   spec:
+  #     image: quay.io/quarkus/ubi-quarkus-mandrel-builder-image
+  #     versionfilter:
+  #       kind: regex/semver
+  #       regex: "^jdk-(25\\.[0-9]+\\.[0-9]+)$"
+  #       pattern: "*"
   builderImage:
     name: Latest JDK 25 Mandrel builder image tag
-    kind: dockerimage
+    kind: shell
     spec:
-      image: quay.io/quarkus/ubi-quarkus-mandrel-builder-image
-      versionfilter:
-        kind: regex/semver
-        regex: "^jdk-(25\\.[0-9]+\\.[0-9]+)$"
-        pattern: "*"
+      shell: bash
+      command: ./.updatecli/scripts/mandrel-builder-latest.sh
+      environments:
+        - name: PATH
 
 targets:
   builderImage:
