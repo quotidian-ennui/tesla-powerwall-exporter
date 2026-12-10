@@ -21,8 +21,8 @@ jobs:
             docker_tag_suffix: ""
             docker_image_platforms: linux/amd64,linux/arm64/v8
             gradle_build_params: -Dquarkus.package.jar.enabled=true -Dquarkus.package.jar.type=uber-jar
-            gradle_cache: enabled
-            dependency_graph: generate-and-submit
+            gradle_cache: disabled
+            dependency_graph: disabled
             dockerfile: ./src/main/docker/Dockerfile.jvm-uber
           - docker_target: native
             docker_tag_suffix: -native
@@ -69,6 +69,7 @@ jobs:
           java-version: "25"
           distribution: "temurin"
           gradle-dependency-graph: ${{ matrix.dependency_graph }}
+          gradle-job-summary: never
           writeable: ${{ matrix.gradle_cache == 'enabled' }}
 
       - name: Cache builder image

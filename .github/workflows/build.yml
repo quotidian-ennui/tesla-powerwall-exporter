@@ -59,6 +59,8 @@ jobs:
         with:
           java-version: "25"
           distribution: "temurin"
+          gradle-dependency-graph: automatic
+          gradle-job-summary: on-failure
           writeable: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
       - name: Gradle
         id: gradle
@@ -121,6 +123,8 @@ jobs:
           java-version: "25"
           distribution: "temurin"
           writeable: false
+          gradle-job-summary: never
+          gradle-dependency-graph: disabled
 
       - name: Cache builder image
         uses: $/.github/actions/cache-builder-image
