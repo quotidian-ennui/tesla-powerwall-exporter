@@ -10,7 +10,7 @@ concurrency:
 
 env:
   PR_GITHUB_USER: qe-repo-updater[bot] <152897211+qe-repo-updater[bot]@users.noreply.github.com>
-  UPDATECLI_VERSION: v0.125.0
+  UPDATECLI_VERSION: v0.126.0
 
 permissions: {}
 
