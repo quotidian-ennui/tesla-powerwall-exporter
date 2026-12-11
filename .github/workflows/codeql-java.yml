@@ -46,6 +46,9 @@ jobs:
         with:
           java-version: "25"
           distribution: "temurin"
+          gradle-dependency-graph: disabled
+          gradle-job-summary: never
+          writeable: false
       - name: Initialize CodeQL
         uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v3.29.5
         with:
