@@ -2,10 +2,10 @@ plugins {
   id 'java'
   id 'io.quarkus'
   id 'jacoco'
-  id 'io.freefair.lombok' version '9.8.3'
-  id 'com.github.jmongard.git-semver-plugin' version '0.20.0'
-  id 'org.barfuin.gradle.jacocolog' version '4.0.3'
-  id "com.diffplug.spotless" version "8.12.0"
+  alias(libs.plugins.lombok)
+  alias(libs.plugins.git.semver)
+  alias(libs.plugins.jacocolog)
+  alias(libs.plugins.spotless)
 
 }
 
