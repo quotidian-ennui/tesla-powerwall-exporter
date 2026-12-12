@@ -62,5 +62,5 @@ targets:
     # {{ end }}
     spec:
       file: src/main/resources/application.properties
-      matchpattern: "ubi-quarkus-mandrel-builder-image:jdk-[0-9.]+"
+      matchpattern: "ubi-quarkus-mandrel-builder-image:.*"
       replacepattern: 'ubi-quarkus-mandrel-builder-image:{{ source "builderImage" }}'
