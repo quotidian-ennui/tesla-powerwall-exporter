@@ -172,8 +172,10 @@ version:
     # shellcheck disable=SC1083
     set -eo pipefail
 
-    ver=$(./gradlew {{ GRADLE_OPTS }} --quiet -Dorg.gradle.console=plain printVersion 2>/dev/null | grep -Eo "[0-9]+\.[0-9]+\.[0-9]+.*$")
+    ver=$(./gradlew {{ GRADLE_OPTS }} --rerun-tasks --quiet -Dorg.gradle.console=plain printVersion 2>/dev/null | grep -Eo "[0-9]+\.[0-9]+\.[0-9]+.*$")
     echo "Version: $ver"
+
+alias next := version
 
 # Cleanup
 [group("build")]
