@@ -138,4 +138,4 @@ breaking_always_bump_major = true
 initial_tag = "0.1.0"
 # Allows a commit like 'major: 1' to go from 0.x to 1.0.0
 custom_major_increment_regex = "major"
-custom_minor_increment_regex = "refactor"
+# custom_minor_increment_regex = "refactor"
