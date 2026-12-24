@@ -3,7 +3,6 @@ plugins {
   id 'io.quarkus'
   id 'jacoco'
   alias(libs.plugins.lombok)
-  alias(libs.plugins.git.semver)
   alias(libs.plugins.jacocolog)
   alias(libs.plugins.spotless)
 
@@ -11,21 +10,12 @@ plugins {
 
 ext {
   disableSpotlessJava=project.findProperty('disableSpotlessJava') ?: 'true'
+  buildVersion = project.findProperty('buildVersion') ?: 'unspecified'
 }
 
 repositories {
   mavenCentral()
   mavenLocal()
-}
-
-semver {
-  // see https://github.com/jmongard/Git.SemVersioning.Gradle
-  patchPattern = "\\A(chore|fix|refactor|deps)(?:\\([^()]+\\))?:"
-  groupVersionIncrements = true
-  noDirtyCheck = true
-  gitDirectory = project.projectDir
-  createReleaseCommit = false
-  createReleaseTag = false
 }
 
 dependencies {
@@ -46,8 +36,7 @@ dependencies {
 }
 
 group "io.github.quotidianennui"
-
-version semver.version
+version buildVersion
 
 lombok {
   disableConfig = true

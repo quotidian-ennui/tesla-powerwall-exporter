@@ -6,6 +6,10 @@ inputs:
     description: Fully qualified image reference to cache, e.g. quay.io/org/image:tag
     required: false
     default: ""
+  quarkus-application-properties:
+    description: File to derive the image name from, if image not set.
+    required: false
+    default: "src/main/resources/application.properties"
   enabled:
     description: Set to 'false' to skip all steps.
     required: false
@@ -22,11 +26,14 @@ inputs:
 runs:
   using: composite
   steps:
-
     - name: Resolve builder image
       id: native-builder
+      if: inputs.image == ''
       shell: bash
-      run: echo "image=$(grep -oP '^quarkus\.native\.builder-image=\K.*' src/main/resources/application.properties)" >> "$GITHUB_OUTPUT"
+      env:
+        APP_PROPERTIES: ${{ inputs.quarkus-application-properties }}
+      run: |
+        echo "image=$(grep -oP '^quarkus\.native\.builder-image=\K.*' "$APP_PROPERTIES")" | tee -a "$GITHUB_OUTPUT"
 
     - name: Resolve cache key and tar path
       id: resolve

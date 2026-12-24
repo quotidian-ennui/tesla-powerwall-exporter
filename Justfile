@@ -1,6 +1,6 @@
 set positional-arguments
 set unstable
-set script-interpreter := ['/usr/bin/env', 'bash']
+set script-interpreter := ['/usr/bin/env', 'bash', '-eo', 'pipefail']
 
 LOCAL_DOCKER_CONTAINER := "powerwall-export"
 DOCKER_PUBLIC_IMAGE_LATEST := "ghcr.io/quotidian-ennui/tesla-powerwall-exporter:latest"
@@ -16,24 +16,23 @@ QUARKUS_APP_PROPERTIES := justfile_directory() / "src/main/resources/application
 
 GRADLE_OPTS := env("GRADLE_OPTS", "--no-problems-report")
 
-# show recipes
+[doc('show recipes')]
 [private]
 @help:
     just --list --list-prefix "  "
 
-# Show proposed release notes
+[doc('Show proposed release notes')]
 [group("release")]
 @changelog *args='--unreleased':
     git cliff "$@" 2>/dev/null
 
-# Use Docker to build/run
+[doc('Use Docker to build/run')]
 [group("docker")]
 [script]
 docker action="help": check_tesla_env
     #
     # shellcheck disable=SC2068
     # shellcheck disable=SC1083
-    set -eo pipefail
 
     action="{{ action }}"
     docker_args=()
@@ -89,13 +88,12 @@ docker action="help": check_tesla_env
 
 # only native is useful, others here for completeness
 
-# Publish a snapshot image to ghcr.io
+[doc('Publish a snapshot image to ghcr.io')]
 [group("docker")]
 [script]
 publish type="native": clean
     #
     # shellcheck disable=SC1083
-    set -eo pipefail
 
     _giturl_to_base () {
       local url=$1
@@ -130,13 +128,12 @@ publish type="native": clean
     esac
     docker push "$imageName:$imageTag"
 
-# Tag & release
+[doc('Tag & release')]
 [group("release")]
 [script]
 please-release push="github":
     #
     # shellcheck disable=SC1083
-    set -eo pipefail
 
     check_uptodate() {
       default_branch=$(git remote show "origin" | grep 'HEAD branch' | cut -d' ' -f5)
@@ -164,27 +161,35 @@ please-release push="github":
 
 alias release := please-release
 
-# Print the current calculated version
+[doc('Print the current calculated version')]
 [group("release")]
 [script]
 version:
-    #
     # shellcheck disable=SC1083
-    set -eo pipefail
+    lastTag="$(git describe --tags --abbrev=0)"
+    tagCommit="$(git rev-parse --short "$lastTag")"
+    currentCommit="$(git rev-parse --short HEAD)"
+    if [[ "$currentCommit" != "$tagCommit" ]]; then
+      bumped="$(git cliff --bumped-version --unreleased 2>/dev/null)"
+      echo "$bumped-SNAPSHOT"
+    else
+      echo "$lastTag"
+    fi
 
-    ver=$(./gradlew {{ GRADLE_OPTS }} --rerun-tasks --quiet -Dorg.gradle.console=plain printVersion 2>/dev/null | grep -Eo "[0-9]+\.[0-9]+\.[0-9]+.*$")
-    echo "Version: $ver"
+[doc('Print the next calculated version')]
+[group("release")]
+[script]
+next:
+    just -g next
 
-alias next := version
-
-# Cleanup
+[doc('Cleanup')]
 [group("build")]
 @clean:
     rm -rf node_modules build bin
     -docker images --format json | jq -c '{ image: .Repository, tag: .Tag, id: .ID }' | grep -e "<none>" -e "{{ LOCAL_DOCKER_CONTAINER }}" | jq -r '.id' | xargs -r docker rmi
     -docker image prune -f
 
-# Do a build perhaps in the style of jar|uber|native
+[doc('Do a build perhaps in the style of jar|uber|native')]
 [group("build")]
 [script]
 build style="native" pull_policy="missing":
@@ -195,7 +200,7 @@ build style="native" pull_policy="missing":
     readonly style="{{ style }}"
     readonly quarkusProperties="{{ QUARKUS_APP_PROPERTIES }}"
     pull_policy="{{ pull_policy }}"
-
+    buildVersion="$(just version)"
     case "$pull_policy" in
     pull)
       image=$(cat "$quarkusProperties" | grep "quarkus.native.builder-image=" | cut -f 2 -d'=')
@@ -208,13 +213,13 @@ build style="native" pull_policy="missing":
 
     case "$style" in
       jar)
-        ./gradlew {{ GRADLE_OPTS }} build
+        ./gradlew -PbuildVersion="$buildVersion" {{ GRADLE_OPTS }} build
         ;;
       uber)
-        ./gradlew {{ GRADLE_OPTS }} build {{ GRADLE_UBER_OPTS }}
+        ./gradlew -PbuildVersion="$buildVersion" {{ GRADLE_OPTS }} build {{ GRADLE_UBER_OPTS }}
         ;;
       native)
-        ./gradlew {{ GRADLE_OPTS }} build {{ GRADLE_NATIVE_OPTS }} -Dquarkus.native.builder-image.pull="$pull_policy"
+        ./gradlew -PbuildVersion="$buildVersion" {{ GRADLE_OPTS }} build {{ GRADLE_NATIVE_OPTS }} -Dquarkus.native.builder-image.pull="$pull_policy"
         ;;
       *)
         echo -e "Unknown build style: $style\n"
@@ -225,33 +230,33 @@ build style="native" pull_policy="missing":
         ;;
     esac
 
-# ./gradlew spotlessApply
+[doc('./gradlew spotlessApply')]
 [group("build")]
 @fmt:
     ./gradlew {{ GRADLE_OPTS }} --quiet {{ GRADLE_ENABLE_SPOTLESS }} spotlessApply
     just --fmt --unstable
 
-# ./gradlew check (with spotlessApply)
+[doc('./gradlew check (with spotlessApply)')]
 [group("build")]
 @check:
     ./gradlew {{ GRADLE_OPTS }}  {{ GRADLE_ENABLE_SPOTLESS }} spotlessApply check
 
-# ./gradlew test
+[doc('./gradlew test')]
 [group("build")]
 @test:
     ./gradlew {{ GRADLE_OPTS }} test
 
-# ./gradlew quarkusDev
+[doc('./gradlew quarkusDev')]
 [group("build")]
 @dev: check_tesla_env
     ./gradlew {{ GRADLE_OPTS }} -Dorg.gradle.console=plain quarkusDev
 
-# ./gradlew quarkusRun
+[doc('./gradlew quarkusRun')]
 [group("build")]
 @run: check_tesla_env
     ./gradlew {{ GRADLE_OPTS }} -Dorg.gradle.daemon=false -Dorg.gradle.console=plain quarkusRun
 
-# Generate and append vulnerability dismissals for tesla-powerwall-exporter
+[doc('Generate and append vulnerability dismissals for tesla-powerwall-exporter')]
 [group("housekeeping")]
 [script]
 suppress-vulns:
