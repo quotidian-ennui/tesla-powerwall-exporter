@@ -77,7 +77,7 @@
 #   accessed directly. (example: "foo.example.com,bar.example.com")
 #
 ###
-FROM registry.access.redhat.com/ubi10/openjdk-25-runtime:1.24-45@sha256:92e97975bd9abe0c7bd16b8245a2f04699076a2143714463c2b25bf875e92851
+FROM registry.access.redhat.com/ubi10/openjdk-25-runtime:1.24-47@sha256:67e0383a38906dce2af1eb93b284e9702eb6225a27be9db3bb2b537e5e9e321f
 
 ENV LANGUAGE='en_US:en'
 
