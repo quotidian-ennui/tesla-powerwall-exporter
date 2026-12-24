@@ -1,0 +1,66 @@
+name: setup local build env
+description: Setup the local build environment
+
+inputs:
+  gradle-dependency-graph:
+    description: The gradle action dependency graph value. Valid values are 'automatic' (default generate-and-submit if writeable=true),'disabled','generate','generate-and-submit','generate-submit-and-upload','generate-and-upload','download-and-submit')
+    required: false
+    default: "automatic"
+  gradle-job-summary:
+    description: Specifies when a Job Summary should be inluded in the action results. Valid values are 'never', 'always' (default), and 'on-failure'.
+    required: false
+    default: "on-failure"
+  gradle-cache-writeable:
+    description: Treat the cache as writeable
+    required: false
+    default: "false"
+  image-cache-enabled:
+    description: native image cache enabled
+    required: false
+    default: "false"
+  image-cache-writeable:
+    description: native image cache writeable
+    required: false
+    default: "false"
+
+outputs:
+  version:
+    description: The computed app version
+    value: ${{ steps.version.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install casey/just
+      uses: jaxxstorm/action-install-gh-release@b82b2052fdf822192f2119b7e289a6f63e668bc8 # v4.0.0
+      with:
+        repo: casey/just
+        tag: latest
+
+    - name: Install git cliff
+      uses: jaxxstorm/action-install-gh-release@b82b2052fdf822192f2119b7e289a6f63e668bc8 # v4.0.0
+      with:
+        repo: orhun/git-cliff
+        tag: latest
+
+    - name: Setup java
+      uses: quotidian-ennui/actions-olio/setup-java-gradle@594c530bff74c556df0d55685dcce778c11b75c7 # v1.3.9
+      with:
+        java-version: "25"
+        distribution: "temurin"
+        gradle-dependency-graph: ${{ inputs.gradle-dependency-graph }}
+        gradle-job-summary: ${{ inputs.gradle-job-summary }}
+        writeable: ${{ inputs.gradle-cache-writeable }}
+
+    - name: Cache builder image
+      uses: $/.github/actions/cache-builder-image
+      with:
+        enabled: ${{ inputs.image-cache-enabled }}
+        cache-writeable: ${{ inputs.image-cache-writeable }}
+
+    - name: Compute Version
+      id: version
+      shell: bash
+      run: |
+        buildVersion="$(just version)"
+        echo "version=$buildVersion" | tee -a "$GITHUB_OUTPUT"

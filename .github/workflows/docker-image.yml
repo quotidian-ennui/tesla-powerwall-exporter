@@ -64,41 +64,25 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Install casey/just
-        uses: jaxxstorm/action-install-gh-release@b82b2052fdf822192f2119b7e289a6f63e668bc8 # v4.0.0
+      - name: Setup Build env
+        uses: $/.github/actions/setup-build-env
+        id: build_env
         with:
-          repo: casey/just
-          tag: latest
-
-      - name: Install git cliff
-        uses: jaxxstorm/action-install-gh-release@b82b2052fdf822192f2119b7e289a6f63e668bc8 # v4.0.0
-        with:
-          repo: orhun/git-cliff
-          tag: latest
-
-      - name: Setup java
-        uses: quotidian-ennui/actions-olio/setup-java-gradle@594c530bff74c556df0d55685dcce778c11b75c7 # v1.3.9
-        with:
-          java-version: "25"
-          distribution: "temurin"
+          gradle-cache-writeable: ${{ matrix.gradle_cache == 'enabled' }}
           gradle-dependency-graph: ${{ matrix.dependency_graph }}
           gradle-job-summary: never
-          writeable: ${{ matrix.gradle_cache == 'enabled' }}
-
-      - name: Cache builder image
-        uses: $/.github/actions/cache-builder-image
-        with:
-          enabled: ${{ matrix.docker_target == 'native' }}
-          cache-writeable: false
+          image-cache-enabled: ${{ matrix.docker_target == 'native' }}
+          image-cache-writeable: false
 
       - name: Build
         id: build
         env:
+          BUILD_VERSION: ${{ steps.build_env.outputs.version }}
           DEPENDENCY_GRAPH_INCLUDE_CONFIGURATIONS: runtimeClasspath
           BUILD_PROPERTIES: ${{ matrix.gradle_build_params }}
         run: |
-          buildVersion="$(just version)"
-          ./gradlew --no-daemon -PbuildVersion="$buildVersion" build $BUILD_PROPERTIES
+          ./gradlew --no-daemon -PbuildVersion="$BUILD_VERSION" build $BUILD_PROPERTIES
+
       - name: docker-build-push
         uses: quotidian-ennui/actions-olio/docker-image-builder@594c530bff74c556df0d55685dcce778c11b75c7 # v1.3.9
         with:
