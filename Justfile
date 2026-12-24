@@ -145,11 +145,11 @@ please-release push="github":
       fi
     }
 
+    tag=$(just next)
+    echo "Release: $tag"
     git diff --quiet || (echo "⚠️ git is dirty" && exit 1)
     check_uptodate
     push="{{ push }}"
-    tag=$(./gradlew {{ GRADLE_OPTS }} --quiet -Dorg.gradle.console=plain releaseVersion 2>/dev/null | grep -Eo "[0-9]+\.[0-9]+\.[0-9]+$")
-    echo "Release: $tag"
     git tag -a "$tag" -m "release: $tag"
     case "$push" in
       push|github|gh)
@@ -180,7 +180,9 @@ version:
 [group("release")]
 [script]
 next:
-    just -g next
+    #
+    version="$(git cliff --bumped-version --unreleased 2>/dev/null || true)"
+    echo "${version#"${version%%[0-9]*}"}"
 
 [doc('Cleanup')]
 [group("build")]
