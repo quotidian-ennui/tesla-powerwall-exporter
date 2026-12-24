@@ -136,8 +136,8 @@ please-release push="github":
     # shellcheck disable=SC1083
 
     check_uptodate() {
-      default_branch=$(git remote show "origin" | grep 'HEAD branch' | cut -d' ' -f5)
-      remote_hash=$(git ls-remote origin "refs/heads/$default_branch" | cut -f1)
+      local default_branch=$(git remote show "origin" | grep 'HEAD branch' | cut -d' ' -f5)
+      local remote_hash=$(git ls-remote origin "refs/heads/$default_branch" | cut -f1)
       local_hash=$(git rev-parse "$(git branch --show-current)")
       if [[ "$remote_hash" != "$local_hash" ]]; then
         echo "⚠️ Remote hash differs, are we up to date?"
@@ -145,19 +145,30 @@ please-release push="github":
       fi
     }
 
-    git diff --quiet || (echo "⚠️ git is dirty" && exit 1)
-    check_uptodate
-    push="{{ push }}"
-    tag=$(./gradlew {{ GRADLE_OPTS }} --quiet -Dorg.gradle.console=plain releaseVersion 2>/dev/null | grep -Eo "[0-9]+\.[0-9]+\.[0-9]+$")
+    check_tag_is_new() {
+      local tag="$1"
+      if [[ -n "$(git tag -l "$tag")" ]]; then
+        echo "⚠️ Tag already exists; aport"
+        return 1
+      fi
+      return 0
+    }
+
+    tag=$(just next)
     echo "Release: $tag"
-    git tag -a "$tag" -m "release: $tag"
-    case "$push" in
-      push|github|gh)
-        git push --tags
-        ;;
-      *)
-        ;;
-    esac
+    if check_tag_is_new "$tag"; then
+      git diff --quiet || (echo "⚠️ git is dirty" && exit 1)
+      check_uptodate
+      push="{{ push }}"
+      git tag -a "$tag" -m "release: $tag"
+      case "$push" in
+        push|github|gh)
+          git push --tags
+          ;;
+        *)
+          ;;
+      esac
+    fi
 
 alias release := please-release
 
@@ -180,7 +191,9 @@ version:
 [group("release")]
 [script]
 next:
-    just -g next
+    #
+    version="$(git cliff --bumped-version --unreleased 2>/dev/null || true)"
+    echo "${version#"${version%%[0-9]*}"}"
 
 [doc('Cleanup')]
 [group("build")]
