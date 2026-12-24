@@ -16,17 +16,17 @@ QUARKUS_APP_PROPERTIES := justfile_directory() / "src/main/resources/application
 
 GRADLE_OPTS := env("GRADLE_OPTS", "--no-problems-report")
 
-# show recipes
+[doc('show recipes')]
 [private]
 @help:
     just --list --list-prefix "  "
 
-# Show proposed release notes
+[doc('Show proposed release notes')]
 [group("release")]
 @changelog *args='--unreleased':
     git cliff "$@" 2>/dev/null
 
-# Use Docker to build/run
+[doc('Use Docker to build/run')]
 [group("docker")]
 [script]
 docker action="help": check_tesla_env
@@ -88,7 +88,7 @@ docker action="help": check_tesla_env
 
 # only native is useful, others here for completeness
 
-# Publish a snapshot image to ghcr.io
+[doc('Publish a snapshot image to ghcr.io')]
 [group("docker")]
 [script]
 publish type="native": clean
@@ -128,7 +128,7 @@ publish type="native": clean
     esac
     docker push "$imageName:$imageTag"
 
-# Tag & release
+[doc('Tag & release')]
 [group("release")]
 [script]
 please-release push="github":
@@ -161,7 +161,7 @@ please-release push="github":
 
 alias release := please-release
 
-# Print the current calculated version
+[doc('Print the current calculated version')]
 [group("release")]
 [script]
 version:
@@ -176,16 +176,20 @@ version:
       echo "$lastTag"
     fi
 
-alias next := version
+[doc('Print the next calculated version')]
+[group("release")]
+[script]
+next:
+    just -g next
 
-# Cleanup
+[doc('Cleanup')]
 [group("build")]
 @clean:
     rm -rf node_modules build bin
     -docker images --format json | jq -c '{ image: .Repository, tag: .Tag, id: .ID }' | grep -e "<none>" -e "{{ LOCAL_DOCKER_CONTAINER }}" | jq -r '.id' | xargs -r docker rmi
     -docker image prune -f
 
-# Do a build perhaps in the style of jar|uber|native
+[doc('Do a build perhaps in the style of jar|uber|native')]
 [group("build")]
 [script]
 build style="native" pull_policy="missing":
@@ -226,33 +230,33 @@ build style="native" pull_policy="missing":
         ;;
     esac
 
-# ./gradlew spotlessApply
+[doc('./gradlew spotlessApply')]
 [group("build")]
 @fmt:
     ./gradlew {{ GRADLE_OPTS }} --quiet {{ GRADLE_ENABLE_SPOTLESS }} spotlessApply
     just --fmt --unstable
 
-# ./gradlew check (with spotlessApply)
+[doc('./gradlew check (with spotlessApply)')]
 [group("build")]
 @check:
     ./gradlew {{ GRADLE_OPTS }}  {{ GRADLE_ENABLE_SPOTLESS }} spotlessApply check
 
-# ./gradlew test
+[doc('./gradlew test')]
 [group("build")]
 @test:
     ./gradlew {{ GRADLE_OPTS }} test
 
-# ./gradlew quarkusDev
+[doc('./gradlew quarkusDev')]
 [group("build")]
 @dev: check_tesla_env
     ./gradlew {{ GRADLE_OPTS }} -Dorg.gradle.console=plain quarkusDev
 
-# ./gradlew quarkusRun
+[doc('./gradlew quarkusRun')]
 [group("build")]
 @run: check_tesla_env
     ./gradlew {{ GRADLE_OPTS }} -Dorg.gradle.daemon=false -Dorg.gradle.console=plain quarkusRun
 
-# Generate and append vulnerability dismissals for tesla-powerwall-exporter
+[doc('Generate and append vulnerability dismissals for tesla-powerwall-exporter')]
 [group("housekeeping")]
 [script]
 suppress-vulns:
