@@ -61,6 +61,18 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Install casey/just
+        uses: jaxxstorm/action-install-gh-release@b82b2052fdf822192f2119b7e289a6f63e668bc8 # v4.0.0
+        with:
+          repo: casey/just
+          tag: latest
+
+      - name: Install git cliff
+        uses: jaxxstorm/action-install-gh-release@b82b2052fdf822192f2119b7e289a6f63e668bc8 # v4.0.0
+        with:
+          repo: orhun/git-cliff
+          tag: latest
+
       - name: Setup java
         uses: quotidian-ennui/actions-olio/setup-java-gradle@594c530bff74c556df0d55685dcce778c11b75c7 # v1.3.9
         with:
@@ -81,7 +93,8 @@ jobs:
         env:
           BUILD_PROPERTIES: -PdisableSpotlessJava=false -Dquarkus.package.jar.enabled=false -Dquarkus.native.enabled=true -Dquarkus.native.container-build=true -Dquarkus.native.container-runtime=docker
         run: |
-          ./gradlew -no-daemon $BUILD_PROPERTIES check build
+          buildVersion="$(just version)"
+          ./gradlew -no-daemon -PbuildVersion="$buildVersion" $BUILD_PROPERTIES check build
 
       - name: Build Result
         if: |
@@ -114,4 +127,3 @@ jobs:
         uses: quotidian-ennui/actions-olio/pr-trigger@594c530bff74c556df0d55685dcce778c11b75c7 # v1.3.9
         with:
           event_type: "dependabot-merge"
-

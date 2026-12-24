@@ -63,6 +63,19 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Install casey/just
+        uses: jaxxstorm/action-install-gh-release@b82b2052fdf822192f2119b7e289a6f63e668bc8 # v4.0.0
+        with:
+          repo: casey/just
+          tag: latest
+
+      - name: Install git cliff
+        uses: jaxxstorm/action-install-gh-release@b82b2052fdf822192f2119b7e289a6f63e668bc8 # v4.0.0
+        with:
+          repo: orhun/git-cliff
+          tag: latest
+
       - name: Setup java
         uses: quotidian-ennui/actions-olio/setup-java-gradle@594c530bff74c556df0d55685dcce778c11b75c7 # v1.3.9
         with:
@@ -84,7 +97,8 @@ jobs:
           DEPENDENCY_GRAPH_INCLUDE_CONFIGURATIONS: runtimeClasspath
           BUILD_PROPERTIES: ${{ matrix.gradle_build_params }}
         run: |
-          ./gradlew --no-daemon build $BUILD_PROPERTIES
+          buildVersion="$(just version)"
+          ./gradlew --no-daemon -PbuildVersion="$buildVersion" build $BUILD_PROPERTIES
       - name: docker-build-push
         uses: quotidian-ennui/actions-olio/docker-image-builder@594c530bff74c556df0d55685dcce778c11b75c7 # v1.3.9
         with:
