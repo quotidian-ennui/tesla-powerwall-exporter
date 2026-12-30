@@ -57,7 +57,7 @@ jobs:
           permission-pull-requests: write
 
       - name: Setup java
-        uses: quotidian-ennui/actions-olio/setup-java-gradle@594c530bff74c556df0d55685dcce778c11b75c7 # v1.3.9
+        uses: quotidian-ennui/actions-olio/setup-java-gradle@d70bff7ef91b833feb8d2d760fb39bf4629e6d12 # v1.3.10
         with:
           java-version: "25"
           distribution: "temurin"
@@ -93,7 +93,7 @@ jobs:
 
       - name: Diff Quarkus Versions
         id: semverDiff
-        uses: quotidian-ennui/actions-olio/semver-diff@594c530bff74c556df0d55685dcce778c11b75c7 # v1.3.9
+        uses: quotidian-ennui/actions-olio/semver-diff@d70bff7ef91b833feb8d2d760fb39bf4629e6d12 # v1.3.10
         with:
           first: ${{ steps.currentQuarkus.outputs.release }}
           second: ${{ steps.latestQuarkus.outputs.release }}
