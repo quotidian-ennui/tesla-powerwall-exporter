@@ -47,7 +47,7 @@ jobs:
             quay.io:443
 
       - name: Build Pending
-        uses: quotidian-ennui/actions-olio/commit-status-and-label@594c530bff74c556df0d55685dcce778c11b75c7 # v1.3.9
+        uses: quotidian-ennui/actions-olio/commit-status-and-label@d70bff7ef91b833feb8d2d760fb39bf4629e6d12 # v1.3.10
         if: github.event_name == 'pull_request'
         with:
           state: pending
@@ -83,7 +83,7 @@ jobs:
         if: |
           (success() || failure()) &&
           github.event_name == 'pull_request'
-        uses: quotidian-ennui/actions-olio/commit-status-and-label@594c530bff74c556df0d55685dcce778c11b75c7 # v1.3.9
+        uses: quotidian-ennui/actions-olio/commit-status-and-label@d70bff7ef91b833feb8d2d760fb39bf4629e6d12 # v1.3.10
         with:
           sha: ${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha || github.sha }}
           state: ${{ steps.gradle.outcome }}
@@ -107,6 +107,6 @@ jobs:
 
       - name: dependabot-merge
         if: contains(fromJSON('["dependabot[bot]"]'), github.event.pull_request.user.login)
-        uses: quotidian-ennui/actions-olio/pr-trigger@594c530bff74c556df0d55685dcce778c11b75c7 # v1.3.9
+        uses: quotidian-ennui/actions-olio/pr-trigger@d70bff7ef91b833feb8d2d760fb39bf4629e6d12 # v1.3.10
         with:
           event_type: "dependabot-merge"
